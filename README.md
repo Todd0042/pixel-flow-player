@@ -382,6 +382,7 @@ adb shell monkey -p com.pixelflow.player -c android.intent.category.LAUNCHER 1
 
 * **100% Local & Private**: Pixel Flow Player requires no internet permission (`INTERNET` is not declared in [AndroidManifest.xml](app/src/main/AndroidManifest.xml)), includes zero analytics or telemetry, and keeps your playback history, skip counts, and favorite overrides strictly on-device.
 * **License**: [PolyForm Noncommercial License 1.0.0](LICENSE) — free for personal, hobby, educational, research and nonprofit use; commercial use (inside a company, in a paid product or service, or for profit) requires a separate license from [Todd0042](https://github.com/Todd0042).
+* **Media License**: the images, artwork and audio made for this project (paths listed in [LICENSE-MEDIA](LICENSE-MEDIA)) are © Todd0042 under **[CC BY-NC 4.0](LICENSE-MEDIA)**: free to share and adapt with credit for non-commercial purposes; commercial use requires permission.
 
 ---
 
