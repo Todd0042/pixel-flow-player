@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StayCurrentLandscape
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.Videocam
@@ -80,6 +81,7 @@ import com.pixelflow.player.data.VideoItem
 import com.pixelflow.player.data.VideoRepository
 import com.pixelflow.player.ui.components.SkippedCleanupDialog
 import com.pixelflow.player.ui.theme.PixelAccentBlue
+import com.pixelflow.player.ui.theme.PixelBestGold
 import com.pixelflow.player.ui.theme.PixelHeartRed
 import kotlinx.coroutines.launch
 
@@ -310,12 +312,14 @@ private fun AlbumCard(
                     Icon(
                         imageVector = when {
                             folder.isFavoritesAlbum -> Icons.Default.Favorite
+                            folder.isBestAlbum -> Icons.Default.Star
                             folder.isAllVideosAlbum -> Icons.Default.VideoLibrary
                             else -> Icons.Default.Folder
                         },
                         contentDescription = null,
                         tint = when {
                             folder.isFavoritesAlbum -> PixelHeartRed
+                            folder.isBestAlbum -> PixelBestGold
                             folder.isAllVideosAlbum -> PixelAccentBlue
                             else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
                         },
@@ -351,6 +355,7 @@ private fun AlbumCard(
                 Surface(
                     color = when {
                         folder.isFavoritesAlbum -> PixelHeartRed.copy(alpha = 0.85f)
+                        folder.isBestAlbum -> PixelBestGold.copy(alpha = 0.85f)
                         folder.isAllVideosAlbum -> PixelAccentBlue.copy(alpha = 0.85f)
                         else -> Color.Black.copy(alpha = 0.65f)
                     },
@@ -369,6 +374,14 @@ private fun AlbumCard(
                                 modifier = Modifier.size(11.dp)
                             )
                             Spacer(modifier = Modifier.width(3.dp))
+                        } else if (folder.isBestAlbum) {
+                            Icon(
+                                imageVector = Icons.Default.Star,
+                                contentDescription = null,
+                                tint = Color.Black,
+                                modifier = Modifier.size(11.dp)
+                            )
+                            Spacer(modifier = Modifier.width(3.dp))
                         } else if (folder.isAllVideosAlbum) {
                             Icon(
                                 imageVector = Icons.Default.VideoLibrary,
@@ -380,7 +393,7 @@ private fun AlbumCard(
                         }
                         Text(
                             text = "${folder.totalCount}",
-                            color = if (folder.isAllVideosAlbum) Color.Black else Color.White,
+                            color = if (folder.isAllVideosAlbum || folder.isBestAlbum) Color.Black else Color.White,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -395,6 +408,14 @@ private fun AlbumCard(
                                 imageVector = Icons.Default.Favorite,
                                 contentDescription = null,
                                 tint = PixelHeartRed,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                        } else if (folder.isBestAlbum) {
+                            Icon(
+                                imageVector = Icons.Default.Star,
+                                contentDescription = null,
+                                tint = PixelBestGold,
                                 modifier = Modifier.size(14.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))

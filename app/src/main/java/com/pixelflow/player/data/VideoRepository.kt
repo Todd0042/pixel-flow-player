@@ -15,6 +15,7 @@ class VideoRepository {
     companion object {
         const val FAVORITES_BUCKET_ID = "FAVORITES_VIRTUAL_ALBUM"
         const val ALL_VIDEOS_BUCKET_ID = "ALL_VIDEOS_VIRTUAL_ALBUM"
+        const val BEST_BUCKET_ID = "BEST_VIRTUAL_ALBUM"
     }
 
     suspend fun getVideoFolders(context: Context): List<VideoFolder> = withContext(Dispatchers.IO) {
@@ -233,6 +234,32 @@ class VideoRepository {
             )
         }
 
+        // Add the Best album (Pixel Flow's own list) next to Favorites
+        val bestUris = statsDb.getBestUrisSync()
+        val allBest = allVideos.filter { it.uri.toString() in bestUris }
+        if (allBest.isNotEmpty()) {
+            val bestPortrait = allBest.count { it.isPortrait }
+            val bestLandscape = allBest.count { it.isLandscape }
+            resultList.add(
+                VideoFolder(
+                    bucketId = BEST_BUCKET_ID,
+                    name = "Best",
+                    coverUri = allBest.firstOrNull()?.uri,
+                    totalCount = allBest.size,
+                    portraitCount = bestPortrait,
+                    landscapeCount = bestLandscape,
+                    favoriteCount = allBest.count { it.isFavorite },
+                    favoritePortraitCount = allBest.count { it.isFavorite && it.isPortrait },
+                    favoriteLandscapeCount = allBest.count { it.isFavorite && it.isLandscape },
+                    unviewedNonFavoriteCount = allBest.count { !it.isFavorite && it.uri.toString() !in viewedUris },
+                    unviewedPortraitCount = allBest.count { !it.isFavorite && it.isPortrait && it.uri.toString() !in viewedUris },
+                    unviewedLandscapeCount = allBest.count { !it.isFavorite && it.isLandscape && it.uri.toString() !in viewedUris },
+                    skippedCount = 0,
+                    isBestAlbum = true
+                )
+            )
+        }
+
         resultList.addAll(regularFolders)
         resultList
     }
@@ -247,6 +274,10 @@ class VideoRepository {
         val rawVideos = when {
             folder.isAllVideosAlbum -> loadAllVideos(context)
             folder.isFavoritesAlbum -> loadAllFavoriteVideos(context)
+            folder.isBestAlbum -> {
+                val bestUris = PlaybackStatsDatabase.getInstance(context).getBestUrisSync()
+                loadAllVideos(context).filter { it.uri.toString() in bestUris }
+            }
             folder.isCustomTree && folder.treeUri != null -> loadVideosFromCustomTree(context, folder.treeUri)
             else -> loadVideosFromBucket(context, folder.bucketId)
         }
@@ -399,7 +430,7 @@ class VideoRepository {
         val skippedMap = statsDb.getSkippedCounts(minSkips)
         if (skippedMap.isEmpty()) return@withContext emptyList()
 
-        val allVideos = if (bucketId != null && bucketId != FAVORITES_BUCKET_ID && bucketId != ALL_VIDEOS_BUCKET_ID) {
+        val allVideos = if (bucketId != null && bucketId != FAVORITES_BUCKET_ID && bucketId != ALL_VIDEOS_BUCKET_ID && bucketId != BEST_BUCKET_ID) {
             loadVideosFromBucket(context, bucketId)
         } else {
             loadAllVideos(context)

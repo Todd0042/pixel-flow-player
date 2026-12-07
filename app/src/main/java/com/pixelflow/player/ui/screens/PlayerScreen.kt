@@ -54,6 +54,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
@@ -137,6 +139,7 @@ import com.pixelflow.player.ui.components.BrightnessVolumeHud
 import com.pixelflow.player.ui.components.DoubleTapSeekHud
 import com.pixelflow.player.ui.components.EdgeSliderType
 import com.pixelflow.player.ui.components.FavoriteHeartHud
+import com.pixelflow.player.ui.components.BestStarHud
 import com.pixelflow.player.ui.components.JogFrameHud
 import com.pixelflow.player.ui.components.ScalingHud
 import com.pixelflow.player.ui.components.ScrubbingHud
@@ -146,6 +149,7 @@ import com.pixelflow.player.ui.components.SwipeIndicatorHud
 import com.pixelflow.player.ui.components.TimelineThumbnailPreview
 import com.pixelflow.player.ui.components.ZoomHud
 import com.pixelflow.player.ui.theme.PixelAccentBlue
+import com.pixelflow.player.ui.theme.PixelBestGold
 import com.pixelflow.player.ui.theme.PixelHeartRed
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -324,6 +328,10 @@ fun PlayerScreen(
     var isCurrentVideoFavorite by remember { mutableStateOf(currentVideo.isFavorite) }
     var lastFavoriteStatus by remember { mutableStateOf(currentVideo.isFavorite) }
     var pendingFavoriteVideo by remember { mutableStateOf<VideoItem?>(null) }
+    var showBestHud by remember { mutableStateOf(false) }
+    var isCurrentVideoBest by remember { mutableStateOf(false) }
+    var lastBestStatus by remember { mutableStateOf(false) }
+    var hideBestHudJob by remember { mutableStateOf<Job?>(null) }
     var showSwipeHud by remember { mutableStateOf(false) }
     var lastSwipeDirection by remember { mutableStateOf(SwipeDirection.NEXT) }
 
@@ -333,6 +341,7 @@ fun PlayerScreen(
         isCurrentVideoFavorite = fav
         activeVid.isFavorite = fav
         lastFavoriteStatus = fav
+        isCurrentVideoBest = PlaybackStatsDatabase.getInstance(context).isBestSync(activeVid.uri)
         durationMs = activeVid.durationMs
         if (activeVid.width > 0 && activeVid.height > 0) {
             pipAspectRatio = PipManager.getClampedAspectRatio(activeVid.width, activeVid.height)
@@ -425,6 +434,23 @@ fun PlayerScreen(
             PlaybackStatsDatabase.getInstance(context).setFavoriteSync(targetVideo.uri, reverted)
         }
         pendingFavoriteVideo = null
+    }
+
+    /** Toggles the current video in Pixel Flow's own "Best" list (local only, never touches Photos). */
+    fun triggerBestToggle() {
+        val targetVideo = getCurrentVideo()
+        val db = PlaybackStatsDatabase.getInstance(context)
+        val newBest = !db.isBestSync(targetVideo.uri)
+        db.setBestSync(targetVideo.uri, newBest)
+        isCurrentVideoBest = newBest
+        lastBestStatus = newBest
+        showBestHud = true
+        vibrate(if (newBest) 50L else 30L)
+        hideBestHudJob?.cancel()
+        hideBestHudJob = scope.launch {
+            delay(1600)
+            showBestHud = false
+        }
     }
 
     fun triggerFavoriteToggle() {
@@ -718,6 +744,7 @@ fun PlayerScreen(
                     currentVid.isFavorite = fav
                     isCurrentVideoFavorite = fav
                     lastFavoriteStatus = fav
+                    isCurrentVideoBest = PlaybackStatsDatabase.getInstance(context).isBestSync(currentVid.uri)
                     if (currentVid.width > 0 && currentVid.height > 0) {
                         pipAspectRatio = PipManager.getClampedAspectRatio(currentVid.width, currentVid.height)
                     }
@@ -869,7 +896,7 @@ fun PlayerScreen(
         }
     }
 
-    val currentTriggerFavoriteToggle by rememberUpdatedState(::triggerFavoriteToggle)
+    val currentTriggerBestToggle by rememberUpdatedState(::triggerBestToggle)
     val currentSkipToNext by rememberUpdatedState(::skipToNext)
     val currentSkipToPrevious by rememberUpdatedState(::skipToPrevious)
     val currentCycleScaleMode by rememberUpdatedState(::cycleScaleMode)
@@ -1122,11 +1149,11 @@ fun PlayerScreen(
                             if (touchState == TouchGestureState.SPEED_BOOST || isSpeedBoosting) return
                             if (touchState == TouchGestureState.IDLE && !isLiveScrubbing && !isPinching && currentZoom <= 1.05f) {
                                 val viewW = if (width > 0) width.toFloat() else resources.displayMetrics.widthPixels.toFloat()
-                                // Long press in center region (35% to 65% of screen) toggles favorite in Google Photos
+                                // Long press in center region (35% to 65% of screen) toggles the video in Best
                                 if (e.x in (viewW * 0.35f)..(viewW * 0.65f)) {
                                     pendingSingleTapJob?.cancel()
                                     consecutiveTaps = 0
-                                    currentTriggerFavoriteToggle.invoke()
+                                    currentTriggerBestToggle.invoke()
                                 }
                             }
                         }
@@ -1913,7 +1940,14 @@ fun PlayerScreen(
             modifier = Modifier.align(Alignment.Center)
         )
 
-        // Favorite HUD (on Long Press)
+        // Best HUD (on center Long Press or the star button)
+        BestStarHud(
+            visible = showBestHud && !isInPipMode,
+            isBest = lastBestStatus,
+            modifier = Modifier.align(Alignment.Center)
+        )
+
+        // Favorite HUD (heart button)
         FavoriteHeartHud(
             visible = showFavoriteHud && !isInPipMode,
             isFavorite = lastFavoriteStatus,
@@ -2245,6 +2279,22 @@ fun PlayerScreen(
                             imageVector = Icons.Default.PictureInPictureAlt,
                             contentDescription = "Picture-in-Picture",
                             tint = Color.White
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    // Best button (Pixel Flow's own list)
+                    IconButton(
+                        onClick = { triggerBestToggle() },
+                        modifier = Modifier
+                            .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                            .size(44.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isCurrentVideoBest) Icons.Default.Star else Icons.Default.StarBorder,
+                            contentDescription = "Best",
+                            tint = if (isCurrentVideoBest) PixelBestGold else Color.White
                         )
                     }
 

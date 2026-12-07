@@ -292,6 +292,7 @@ private fun MainApp(repository: VideoRepository, isInPipMode: Boolean) {
                                 landscapeCount = if (session.orientation == VideoOrientation.LANDSCAPE) session.playlistVideoIds.size else 0,
                                 isFavoritesAlbum = session.isFavoritesAlbum,
                                 isAllVideosAlbum = session.isAllVideosAlbum,
+                                isBestAlbum = session.isBestAlbum,
                                 isCustomTree = session.isCustomTree,
                                 treeUri = session.treeUri
                             )

@@ -13,7 +13,7 @@ class PlaybackStatsDatabase private constructor(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "pixelflow_playback_stats.db"
-        private const val DATABASE_VERSION = 2
+        private const val DATABASE_VERSION = 3
 
         private const val TABLE_NAME = "playback_stats"
         private const val COL_URI = "uri"
@@ -27,6 +27,17 @@ class PlaybackStatsDatabase private constructor(context: Context) :
         private const val COL_FAV_URI = "uri"
         private const val COL_IS_FAVORITE = "is_favorite"
         private const val COL_FAV_UPDATED_AT = "updated_at"
+
+        // "Best": Pixel Flow's own list, separate from Photos favorites
+        private const val TABLE_BEST = "best_videos"
+        private const val COL_BEST_URI = "uri"
+        private const val COL_BEST_ADDED_AT = "added_at"
+        private val CREATE_BEST_SQL = """
+            CREATE TABLE IF NOT EXISTS $TABLE_BEST (
+                $COL_BEST_URI TEXT PRIMARY KEY,
+                $COL_BEST_ADDED_AT INTEGER NOT NULL
+            )
+        """.trimIndent()
 
         @Volatile
         private var instance: PlaybackStatsDatabase? = null
@@ -60,6 +71,7 @@ class PlaybackStatsDatabase private constructor(context: Context) :
             )
         """.trimIndent()
         db.execSQL(createFavoritesSql)
+        db.execSQL(CREATE_BEST_SQL)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -73,6 +85,47 @@ class PlaybackStatsDatabase private constructor(context: Context) :
             """.trimIndent()
             db.execSQL(createFavoritesSql)
         }
+        if (oldVersion < 3) {
+            db.execSQL(CREATE_BEST_SQL)
+        }
+    }
+
+    fun isBestSync(uri: Uri): Boolean {
+        return try {
+            readableDatabase.rawQuery("SELECT 1 FROM $TABLE_BEST WHERE $COL_BEST_URI = ?", arrayOf(uri.toString())).use {
+                it.moveToFirst()
+            }
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    fun setBestSync(uri: Uri, isBest: Boolean) {
+        try {
+            val db = writableDatabase
+            if (isBest) {
+                db.execSQL(
+                    "INSERT OR IGNORE INTO $TABLE_BEST ($COL_BEST_URI, $COL_BEST_ADDED_AT) VALUES (?, ?)",
+                    arrayOf(uri.toString(), System.currentTimeMillis())
+                )
+            } else {
+                db.delete(TABLE_BEST, "$COL_BEST_URI = ?", arrayOf(uri.toString()))
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    fun getBestUrisSync(): Set<String> {
+        val result = mutableSetOf<String>()
+        try {
+            readableDatabase.rawQuery("SELECT $COL_BEST_URI FROM $TABLE_BEST", null).use { cursor ->
+                while (cursor.moveToNext()) result.add(cursor.getString(0))
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return result
     }
 
     suspend fun recordView(uri: Uri, bucketId: String) = withContext(Dispatchers.IO) {

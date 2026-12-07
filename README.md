@@ -57,13 +57,13 @@ Whether you are binge-watching camera roll reels, reviewing slow-motion footage 
    * **Filter**: `All Videos`, `Favorites Only`, `Non-Favorites Only`, or `Unviewed Non-Favorites`.
    * **Orientation**: `Portrait (Vertical)` or `Landscape (Horizontal)`—automatically locking screen orientation to match.
    * **Play Order**: `Newest First`, `Oldest First`, `Longest First`, or `Random`.
-3. **Flow Through Your Videos**: Swipe up/down to move through the looping playlist, scrub smoothly forward or backward by drag velocity, pinch to zoom up to `5.0x`, long-press to sync Favorites with Google Photos, or drop into Picture-in-Picture (`PiP`) when multitasking.
+3. **Flow Through Your Videos**: Swipe up/down to move through the looping playlist, scrub smoothly forward or backward by drag velocity, pinch to zoom up to `5.0x`, long-press the center to add a clip to your **Best** list, tap the heart to sync Favorites with Google Photos, or drop into Picture-in-Picture (`PiP`) when multitasking.
 
 ---
 
 ## ✨ Key Features at a Glance
 
-* **📂 Album Grid & Storage Access Framework (SAF) Picker**: Displays video frame cover art via Coil's `VideoFrameDecoder`, virtual **All Albums** and **Favorites** collections, per-folder Portrait/Landscape counts, and direct SAF tree browsing for `.mp4`, `.mkv`, `.mov`, `.webm`, `.3gp`, `.avi`, and `.ts` files.
+* **📂 Album Grid & Storage Access Framework (SAF) Picker**: Displays video frame cover art via Coil's `VideoFrameDecoder`, virtual **All Albums**, **Favorites** and **Best** collections, per-folder Portrait/Landscape counts, and direct SAF tree browsing for `.mp4`, `.mkv`, `.mov`, `.webm`, `.3gp`, `.avi`, and `.ts` files.
 * **🧭 Rotation-Aware Orientation Filtering**: Accurately separates Portrait vs. Landscape clips by factoring in `90°` and `270°` rotation metadata from MediaStore and `MediaMetadataRetriever`.
 * **🖼️ True Edge-to-Edge Fullscreen**: Draws behind the camera cutout (`LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES`), keeps the screen awake during playback, and hides system bars with transient swipe reveal (`BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE`).
 * **🎞️ Precision Scrubbing, Frame Stepping & 1 FPS Mode**:
@@ -72,7 +72,8 @@ Whether you are binge-watching camera roll reels, reviewing slow-motion footage 
   * **Overlay `-1 FR` / `+1 FR` buttons** and a dedicated **`1 FPS` mode** that mutes audio and slows playback to `1 / fps` for clean visual inspection.
   * **Timeline Thumbnail Preview**: Hovering frame preview bubble above the scrubber thumb with timestamp badge.
 * **⚡ Variable Speed (`0.1x–10.0x`) & 2.0x Hold Boost**: Press and hold either side of the screen for temporary `2.0x` playback, or open the Speed menu for `-50%` / `+25%` steppers and direct decimal input.
-* **❤️ Google Photos Favorites Sync**: Long-press the center of the screen (or tap the heart icon) to toggle favorites—persisted locally in SQLite and synced via `MediaStore.createFavoriteRequest` on Android 11+.
+* **⭐ Best List**: Pixel Flow's own picks, separate from Photos favorites. Long-press the center of the screen (or tap the star icon) to add or remove a clip; the **Best** album collects them from every folder. Stored only in the local `best_videos` table.
+* **❤️ Google Photos Favorites Sync**: Tap the heart icon to toggle favorites—persisted locally in SQLite and synced via `MediaStore.createFavoriteRequest` on Android 11+.
 * **🧹 Smart Skipped-Video Cleanup**: Tracks views and skips in a local SQLite database (`pixelflow_playback_stats.db`). Non-favorite videos skipped `5+` times surface in a top-bar badge (`DeleteSweep`) so you can review thumbnails, file sizes, and batch-move unwanted clips to Trash.
 * **📺 Picture-in-Picture (PiP) & MediaSession**: Auto-enters PiP on leave (Android 12+ seamless resize) or via a two-finger swipe down, complete with floating **Previous**, **Play/Pause**, and **Next** actions plus `MediaSession` metadata for Bluetooth and Android Auto.
 * **💾 Self-Healing Session Resume**: Saves active folder, filter, orientation, play order, video ID, and millisecond position on stop/error and offers a **Resume Playback?** prompt if reopened within 48 hours.
@@ -90,7 +91,7 @@ Whether you are binge-watching camera roll reels, reviewing slow-motion footage 
 | **Vertical Drag (Left Edge)** | Left `15%` of screen | Adjusts window screen brightness (`1%–100%`) |
 | **Vertical Drag (Right Edge)** | Right `15%` of screen | Adjusts media stream volume (`0%–100%`) |
 | **Press & Hold (`380ms`)** | Left `< 35%` or Right `> 65%` while playing | Temporary `2.0x` speed boost until release |
-| **Long-Press** | Center `35%–65%` width (idle, unzoomed) | Toggle Favorite (syncs with Google Photos) |
+| **Long-Press** | Center `35%–65%` width (idle, unzoomed) | Toggle Best (Pixel Flow's own list) |
 | **Single-Tap** | Anywhere (`320ms` disambiguation) | Show / hide playback overlay controls |
 | **Double-Tap Middle** | Middle `1/3` width | Cycle aspect mode (`Fit to Screen` → `Crop to Fill` → `Stretch to Fill`) |
 | **Double / Multi-Tap Sides** | Left `< 1/3` or Right `> 2/3` (`650ms` chain) | Jump `-5s` / `+5s` per tap (`-10s`, `-15s`, etc.) |
@@ -153,7 +154,7 @@ flowchart TB
     VM["PlayerViewModel.kt<br/>Lifecycle ON_START / ON_STOP Decoder Hooks"]
     PM["PlayerManager.kt (Singleton)<br/>ExoPlayer + MediaSession + Rate-Limited Error Recovery"]
     Pip["PipManager.kt<br/>PictureInPictureParams & BroadcastReceiver"]
-    DB[("PlaybackStatsDatabase.kt<br/>SQLite v2: playback_stats & user_favorites")]
+    DB[("PlaybackStatsDatabase.kt<br/>SQLite v3: playback_stats, user_favorites & best_videos")]
     Prefs[("PlaybackPersistenceManager.kt<br/>SharedPreferences JSON Session")]
 
     Main --> Picker
@@ -257,6 +258,7 @@ IDLE ──┬──► BRIGHTNESS_SLIDER  (touchDownX < 15% width, |dy| > 25px,
   * Database `pixelflow_playback_stats.db` (`DATABASE_VERSION = 2`) maintains:
     * `playback_stats` (`uri` PK, `bucket_id`, `view_count`, `skip_count`, `last_viewed_at`, `last_skipped_at`)
     * `user_favorites` (`uri` PK, `is_favorite`, `updated_at`)
+    * `best_videos` (`uri` PK, `added_at`): the Best list
   * **View vs. Skip Threshold**: On manual skip (`skipToNext` / `skipToPrevious`), a clip counts as **viewed** if `duration in 1..4999ms` and `watchedMs >= 50%`, or if `watchedMs >= 5000ms` or `watchedMs >= 90%` of duration; otherwise `skip_count` increments.
 * **MediaStore Favorites & Trash Flows ([FavoritesHelper.kt](app/src/main/java/com/pixelflow/player/data/FavoritesHelper.kt), [DeleteHelper.kt](app/src/main/java/com/pixelflow/player/data/DeleteHelper.kt), [SkippedCleanupDialog.kt](app/src/main/java/com/pixelflow/player/ui/components/SkippedCleanupDialog.kt))**:
   * `FavoritesHelper.resolveMediaStoreUri()` maps both `MediaStore` URIs and SAF document URIs back to `MediaStore.Video.Media.EXTERNAL_CONTENT_URI` rows (matching by `DISPLAY_NAME` + `SIZE`, then `DISPLAY_NAME`).
@@ -323,7 +325,7 @@ pixel-flow-player/
         │   │   ├── PlayOrder.kt                             # NEWEST, OLDEST, LONGEST, RANDOM
         │   │   ├── VideoScaleMode.kt                        # FIT, ZOOM, FILL cycle enum mapped to AspectRatioFrameLayout
         │   │   ├── PlaybackPersistenceManager.kt            # 48h SharedPreferences JSON session save/restore
-        │   │   ├── PlaybackStatsDatabase.kt                 # SQLite v2 helper (playback_stats & user_favorites)
+        │   │   ├── PlaybackStatsDatabase.kt                 # SQLite v3 helper (playback_stats, user_favorites, best_videos)
         │   │   ├── FavoritesHelper.kt                       # MediaStore IS_FAVORITE & createFavoriteRequest sync
         │   │   └── DeleteHelper.kt                          # MediaStore createDeleteRequest & directDelete fallback
         │   ├── pip/

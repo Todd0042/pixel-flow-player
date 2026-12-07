@@ -18,6 +18,7 @@ data class VideoFolder(
     val skippedCount: Int = 0,
     val isFavoritesAlbum: Boolean = false,
     val isAllVideosAlbum: Boolean = false,
+    val isBestAlbum: Boolean = false,
     val isCustomTree: Boolean = false,
     val treeUri: Uri? = null
 )

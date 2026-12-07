@@ -109,6 +109,23 @@ class PlayerManager private constructor(private val appContext: Context) {
 
     fun getMediaSession(): MediaSession? = mediaSession
 
+    /**
+     * Re-prepares the player after the app comes back to the foreground. The recovery pill shows until the
+     * player reports STATE_READY (handled by the listener above), so it clears itself once playback is back.
+     */
+    fun reconnectAfterStop(targetIndex: Int, targetPositionMs: Long) {
+        isRecoveringDecoder = true
+        onDecoderRecoveryChanged?.invoke(true)
+        player.prepare()
+        if (targetIndex in 0 until player.mediaItemCount) {
+            player.seekTo(targetIndex, targetPositionMs)
+        }
+        if (player.playbackState == Player.STATE_READY) {
+            isRecoveringDecoder = false
+            onDecoderRecoveryChanged?.invoke(false)
+        }
+    }
+
     fun resumePlayback(customSpeed: Float = 1.0f, isOneFpsMode: Boolean = false) {
         isRecoveringDecoder = false
         onDecoderRecoveryChanged?.invoke(false)

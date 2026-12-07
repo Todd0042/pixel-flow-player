@@ -19,6 +19,7 @@ data class SavedPlaybackSession(
     val timestamp: Long,
     val isFavoritesAlbum: Boolean = false,
     val isAllVideosAlbum: Boolean = false,
+    val isBestAlbum: Boolean = false,
     val isCustomTree: Boolean = false,
     val treeUri: Uri? = null
 )
@@ -50,6 +51,7 @@ object PlaybackPersistenceManager {
             put("timestamp", System.currentTimeMillis())
             put("isFavoritesAlbum", folder.isFavoritesAlbum)
             put("isAllVideosAlbum", folder.isAllVideosAlbum)
+            put("isBestAlbum", folder.isBestAlbum)
             put("isCustomTree", folder.isCustomTree)
             put("treeUri", folder.treeUri?.toString() ?: "")
 
@@ -94,6 +96,7 @@ object PlaybackPersistenceManager {
             val timestamp = json.optLong("timestamp", 0L)
             val isFavoritesAlbum = json.optBoolean("isFavoritesAlbum", false)
             val isAllVideosAlbum = json.optBoolean("isAllVideosAlbum", false)
+            val isBestAlbum = json.optBoolean("isBestAlbum", false)
             val isCustomTree = json.optBoolean("isCustomTree", false)
             val treeUriStr = json.optString("treeUri", "")
             val treeUri = if (treeUriStr.isNotEmpty()) Uri.parse(treeUriStr) else null
@@ -119,6 +122,7 @@ object PlaybackPersistenceManager {
                 timestamp = timestamp,
                 isFavoritesAlbum = isFavoritesAlbum,
                 isAllVideosAlbum = isAllVideosAlbum,
+                isBestAlbum = isBestAlbum,
                 isCustomTree = isCustomTree,
                 treeUri = treeUri
             )

@@ -85,11 +85,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     fun onLifecycleStart(isInPipMode: Boolean, targetIndex: Int, targetPositionMs: Long) {
         if (!isInPipMode && player.playbackState == androidx.media3.common.Player.STATE_IDLE) {
-            isRecoveringDecoder = true
-            player.prepare()
-            if (targetIndex in 0 until player.mediaItemCount) {
-                player.seekTo(targetIndex, targetPositionMs)
-            }
+            playerManager.reconnectAfterStop(targetIndex, targetPositionMs)
         }
     }
 
