@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StayCurrentLandscape
 import androidx.compose.material.icons.filled.VideoLibrary
@@ -45,6 +46,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Switch
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -76,6 +80,7 @@ import coil.compose.AsyncImage
 import coil.decode.VideoFrameDecoder
 import coil.request.ImageRequest
 import coil.request.videoFrameMillis
+import com.pixelflow.player.data.AppSettings
 import com.pixelflow.player.data.VideoFolder
 import com.pixelflow.player.data.VideoItem
 import com.pixelflow.player.data.VideoRepository
@@ -100,6 +105,8 @@ fun FolderPickerScreen(
     var isLoading by remember { mutableStateOf(false) }
     var skippedCleanupVideos by remember { mutableStateOf<List<VideoItem>?>(null) }
     var isLoadingCleanup by remember { mutableStateOf(false) }
+    var showSettingsMenu by remember { mutableStateOf(false) }
+    var volumeButtonActions by remember { mutableStateOf(AppSettings.volumeButtonActions(context)) }
 
     val totalSkipped = remember(folders) {
         folders.sumOf { it.skippedCount }
@@ -210,6 +217,42 @@ fun FolderPickerScreen(
                             contentDescription = "Refresh",
                             tint = MaterialTheme.colorScheme.onSurface
                         )
+                    }
+                    Box {
+                        IconButton(onClick = { showSettingsMenu = true }) {
+                            Icon(
+                                imageVector = Icons.Default.Settings,
+                                contentDescription = "Settings",
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        DropdownMenu(expanded = showSettingsMenu, onDismissRequest = { showSettingsMenu = false }) {
+                            DropdownMenuItem(
+                                text = {
+                                    Column {
+                                        Text("Volume button actions")
+                                        Text(
+                                            "In the player: up = Best, down = save frame",
+                                            fontSize = 12.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                },
+                                trailingIcon = {
+                                    Switch(
+                                        checked = volumeButtonActions,
+                                        onCheckedChange = {
+                                            volumeButtonActions = it
+                                            AppSettings.setVolumeButtonActions(context, it)
+                                        }
+                                    )
+                                },
+                                onClick = {
+                                    volumeButtonActions = !volumeButtonActions
+                                    AppSettings.setVolumeButtonActions(context, volumeButtonActions)
+                                }
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(

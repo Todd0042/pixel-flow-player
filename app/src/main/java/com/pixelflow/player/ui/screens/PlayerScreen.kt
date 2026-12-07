@@ -1,6 +1,7 @@
 package com.pixelflow.player.ui.screens
 
 import android.app.Activity
+import android.widget.Toast
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -125,6 +126,8 @@ import com.pixelflow.player.MainActivity
 import com.pixelflow.player.pip.PipManager
 import com.pixelflow.player.data.FavoriteFilter
 import com.pixelflow.player.data.FavoritesHelper
+import com.pixelflow.player.data.AppSettings
+import com.pixelflow.player.data.FrameGrabber
 import com.pixelflow.player.data.PlayOrder
 import com.pixelflow.player.data.PlaybackPersistenceManager
 import com.pixelflow.player.data.PlaybackStatsDatabase
@@ -332,6 +335,7 @@ fun PlayerScreen(
     var isCurrentVideoBest by remember { mutableStateOf(false) }
     var lastBestStatus by remember { mutableStateOf(false) }
     var hideBestHudJob by remember { mutableStateOf<Job?>(null) }
+    var showShutterFlash by remember { mutableStateOf(false) }
     var showSwipeHud by remember { mutableStateOf(false) }
     var lastSwipeDirection by remember { mutableStateOf(SwipeDirection.NEXT) }
 
@@ -897,6 +901,50 @@ fun PlayerScreen(
     }
 
     val currentTriggerBestToggle by rememberUpdatedState(::triggerBestToggle)
+
+    /** Saves the frame on screen as a full-resolution JPEG in Pictures/Pixel Flow. */
+    fun grabFrame() {
+        val video = getCurrentVideo()
+        val positionMs = exoPlayer.currentPosition
+        vibrate(30L)
+        showShutterFlash = true
+        scope.launch {
+            delay(140)
+            showShutterFlash = false
+        }
+        scope.launch {
+            val error = FrameGrabber.saveFrame(context, video, positionMs)
+            Toast.makeText(
+                context,
+                error ?: "Frame saved to Pictures/${FrameGrabber.ALBUM}",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    val currentGrabFrame by rememberUpdatedState(::grabFrame)
+
+    // Physical buttons while the player is on screen: volume up = Best, volume down = save frame.
+    // Off in PiP (and the activity gets no keys in the background), so volume works normally there.
+    DisposableEffect(activity, isInPipMode) {
+        val host = activity as? MainActivity
+        if (host != null && !isInPipMode) {
+            host.hardwareKeyHandler = handler@{ event ->
+                val code = event.keyCode
+                if (code != android.view.KeyEvent.KEYCODE_VOLUME_UP && code != android.view.KeyEvent.KEYCODE_VOLUME_DOWN) {
+                    return@handler false
+                }
+                if (!AppSettings.volumeButtonActions(context)) return@handler false
+                if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                    if (code == android.view.KeyEvent.KEYCODE_VOLUME_UP) currentTriggerBestToggle.invoke() else currentGrabFrame.invoke()
+                }
+                true
+            }
+        }
+        onDispose {
+            if (host != null) host.hardwareKeyHandler = null
+        }
+    }
     val currentSkipToNext by rememberUpdatedState(::skipToNext)
     val currentSkipToPrevious by rememberUpdatedState(::skipToPrevious)
     val currentCycleScaleMode by rememberUpdatedState(::cycleScaleMode)
@@ -1940,7 +1988,16 @@ fun PlayerScreen(
             modifier = Modifier.align(Alignment.Center)
         )
 
-        // Best HUD (on center Long Press or the star button)
+        // Shutter flash for volume-down frame grabs
+        if (showShutterFlash && !isInPipMode) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.White.copy(alpha = 0.35f))
+            )
+        }
+
+        // Best HUD (on center Long Press, the star button, or volume up)
         BestStarHud(
             visible = showBestHud && !isInPipMode,
             isBest = lastBestStatus,

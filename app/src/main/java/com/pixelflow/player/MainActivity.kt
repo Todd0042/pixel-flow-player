@@ -53,6 +53,14 @@ class MainActivity : ComponentActivity() {
 
     var onUserLeavePipTrigger: (() -> Unit)? = null
 
+    /** Set by the player while it is on screen; returns true when it used the key (e.g. volume buttons). */
+    var hardwareKeyHandler: ((android.view.KeyEvent) -> Boolean)? = null
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (hardwareKeyHandler?.invoke(event) == true) return true
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
