@@ -243,26 +243,49 @@ fun PlayerScreen(
         currentPositionMs = exoPlayer.currentPosition
     }
 
+    var isEnteringPip by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isInPipMode) {
+        if (isInPipMode) {
+            isEnteringPip = false
+        }
+    }
+
+    val latestIsInPipMode by rememberUpdatedState(isInPipMode)
+    val latestCurrentIndex by rememberUpdatedState(currentIndex)
+    val latestCurrentPositionMs by rememberUpdatedState(currentPositionMs)
+    val latestFolder by rememberUpdatedState(folder)
+    val latestFavoriteFilter by rememberUpdatedState(favoriteFilter)
+    val latestOrientation by rememberUpdatedState(orientation)
+    val latestPlayOrder by rememberUpdatedState(playOrder)
+    val latestVideos by rememberUpdatedState(videos)
+
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_STOP -> {
+                    val inPip = latestIsInPipMode ||
+                        (activity?.isInPictureInPictureMode == true) ||
+                        isEnteringPip
+                    isEnteringPip = false
                     viewModel.onLifecycleStop(
-                        isInPipMode = isInPipMode,
-                        folder = folder,
-                        favoriteFilter = favoriteFilter,
-                        orientation = orientation,
-                        playOrder = playOrder,
+                        isInPipMode = inPip,
+                        folder = latestFolder,
+                        favoriteFilter = latestFavoriteFilter,
+                        orientation = latestOrientation,
+                        playOrder = latestPlayOrder,
                         currentVideo = getCurrentVideo(),
-                        currentPositionMs = currentPositionMs,
-                        playlist = videos
+                        currentPositionMs = latestCurrentPositionMs,
+                        playlist = latestVideos
                     )
                 }
                 Lifecycle.Event.ON_START -> {
+                    isEnteringPip = false
+                    val inPip = latestIsInPipMode || (activity?.isInPictureInPictureMode == true)
                     viewModel.onLifecycleStart(
-                        isInPipMode = isInPipMode,
-                        targetIndex = currentIndex,
-                        targetPositionMs = currentPositionMs
+                        isInPipMode = inPip,
+                        targetIndex = latestCurrentIndex,
+                        targetPositionMs = latestCurrentPositionMs
                     )
                 }
                 else -> {}
@@ -309,7 +332,7 @@ fun PlayerScreen(
 
     fun enterPipMode() {
         resetZoomAction?.invoke(false)
-        if (activity != null) {
+        if (activity != null && !activity.isInPictureInPictureMode) {
             val params = PipManager.buildPipParams(
                 context = context,
                 aspectRatio = pipAspectRatio,
@@ -317,7 +340,9 @@ fun PlayerScreen(
                 sourceRectHint = pipSourceRectHint,
                 autoEnterEnabled = true
             )
-            PipManager.enterPip(activity, params)
+            if (PipManager.enterPip(activity, params)) {
+                isEnteringPip = true
+            }
         }
     }
 
