@@ -57,7 +57,7 @@ Whether you are binge-watching camera roll reels, reviewing slow-motion footage 
    * **Filter**: `All Videos`, `Favorites Only`, `Non-Favorites Only`, or `Unviewed Non-Favorites`.
    * **Orientation**: `Portrait (Vertical)` or `Landscape (Horizontal)`—automatically locking screen orientation to match.
    * **Play Order**: `Newest First`, `Oldest First`, `Longest First`, or `Random`.
-3. **Flow Through Your Videos**: Swipe up/down to move through the looping playlist, scrub smoothly forward or backward by drag velocity, pinch to zoom up to `5.0x`, long-press the center to add a clip to your **Best** list, tap the heart to sync Favorites with Google Photos, or drop into Picture-in-Picture (`PiP`) when multitasking.
+3. **Flow Through Your Videos**: Swipe up/down to move through the looping playlist, scrub smoothly forward or backward by drag velocity, pinch to zoom up to `5.0x`, long-press the center to sync Favorites with Google Photos, press **Volume Up** (or tap the star) to add a clip to your **Best** list, or drop into Picture-in-Picture (`PiP`) when multitasking.
 
 ---
 
@@ -72,9 +72,9 @@ Whether you are binge-watching camera roll reels, reviewing slow-motion footage 
   * **Overlay `-1 FR` / `+1 FR` buttons** and a dedicated **`1 FPS` mode** that mutes audio and slows playback to `1 / fps` for clean visual inspection.
   * **Timeline Thumbnail Preview**: Hovering frame preview bubble above the scrubber thumb with timestamp badge.
 * **⚡ Variable Speed (`0.1x–10.0x`) & 2.0x Hold Boost**: Press and hold either side of the screen for temporary `2.0x` playback, or open the Speed menu for `-50%` / `+25%` steppers and direct decimal input.
-* **⭐ Best List**: Pixel Flow's own picks, separate from Photos favorites. Long-press the center of the screen (or tap the star icon) to add or remove a clip; the **Best** album collects them from every folder. Stored only in the local `best_videos` table.
+* **⭐ Best List**: Pixel Flow's own picks, separate from Photos favorites. Press **Volume Up** (or tap the star icon) to add or remove a clip; the **Best** album collects them from every folder. Stored only in the local `best_videos` table.
 * **🔘 Volume Button Actions**: While the player is on screen, **volume up** toggles Best and **volume down** saves the exact current frame as a full-resolution JPEG in `Pictures/Pixel Flow` (decoded from the file, so no controls or HUDs). Volume buttons work normally in PiP and the background; turn the actions off in the album screen's ⚙️ menu.
-* **❤️ Google Photos Favorites Sync**: Tap the heart icon to toggle favorites—persisted locally in SQLite and synced via `MediaStore.createFavoriteRequest` on Android 11+.
+* **❤️ Google Photos Favorites Sync**: Long-press the center of the screen (or tap the heart icon) to toggle favorites—persisted locally in SQLite and synced via `MediaStore.createFavoriteRequest` on Android 11+.
 * **🧹 Smart Skipped-Video Cleanup**: Tracks views and skips in a local SQLite database (`pixelflow_playback_stats.db`). Non-favorite videos skipped `5+` times surface in a top-bar badge (`DeleteSweep`) so you can review thumbnails, file sizes, and batch-move unwanted clips to Trash.
 * **📺 Picture-in-Picture (PiP) & MediaSession**: Auto-enters PiP on leave (Android 12+ seamless resize) or via a two-finger swipe down, complete with floating **Previous**, **Play/Pause**, and **Next** actions plus `MediaSession` metadata for Bluetooth and Android Auto.
 * **💾 Self-Healing Session Resume**: Saves active folder, filter, orientation, play order, video ID, and millisecond position on stop/error and offers a **Resume Playback?** prompt if reopened within 48 hours.
@@ -92,7 +92,7 @@ Whether you are binge-watching camera roll reels, reviewing slow-motion footage 
 | **Vertical Drag (Left Edge)** | Left `15%` of screen | Adjusts window screen brightness (`1%–100%`) |
 | **Vertical Drag (Right Edge)** | Right `15%` of screen | Adjusts media stream volume (`0%–100%`) |
 | **Press & Hold (`380ms`)** | Left `< 35%` or Right `> 65%` while playing | Temporary `2.0x` speed boost until release |
-| **Long-Press** | Center `35%–65%` width (idle, unzoomed) | Toggle Best (Pixel Flow's own list) |
+| **Long-Press** | Center `35%–65%` width (idle, unzoomed) | Toggle favorite in Google Photos |
 | **Single-Tap** | Anywhere (`320ms` disambiguation) | Show / hide playback overlay controls |
 | **Double-Tap Middle** | Middle `1/3` width | Cycle aspect mode (`Fit to Screen` → `Crop to Fill` → `Stretch to Fill`) |
 | **Double / Multi-Tap Sides** | Left `< 1/3` or Right `> 2/3` (`650ms` chain) | Jump `-5s` / `+5s` per tap (`-10s`, `-15s`, etc.) |

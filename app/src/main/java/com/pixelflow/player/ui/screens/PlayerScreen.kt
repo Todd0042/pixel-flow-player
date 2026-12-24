@@ -926,6 +926,7 @@ fun PlayerScreen(
     }
 
     val currentTriggerBestToggle by rememberUpdatedState(::triggerBestToggle)
+    val currentTriggerFavoriteToggle by rememberUpdatedState(::triggerFavoriteToggle)
 
     /** Saves the frame on screen as a full-resolution JPEG in Pictures/Pixel Flow. */
     fun grabFrame() {
@@ -1222,11 +1223,11 @@ fun PlayerScreen(
                             if (touchState == TouchGestureState.SPEED_BOOST || isSpeedBoosting) return
                             if (touchState == TouchGestureState.IDLE && !isLiveScrubbing && !isPinching && currentZoom <= 1.05f) {
                                 val viewW = if (width > 0) width.toFloat() else resources.displayMetrics.widthPixels.toFloat()
-                                // Long press in center region (35% to 65% of screen) toggles the video in Best
+                                // Long press in center region (35% to 65% of screen) toggles favorite in Google Photos
                                 if (e.x in (viewW * 0.35f)..(viewW * 0.65f)) {
                                     pendingSingleTapJob?.cancel()
                                     consecutiveTaps = 0
-                                    currentTriggerBestToggle.invoke()
+                                    currentTriggerFavoriteToggle.invoke()
                                 }
                             }
                         }
@@ -2022,14 +2023,14 @@ fun PlayerScreen(
             )
         }
 
-        // Best HUD (on center Long Press, the star button, or volume up)
+        // Best HUD (on the star button or volume up)
         BestStarHud(
             visible = showBestHud && !isInPipMode,
             isBest = lastBestStatus,
             modifier = Modifier.align(Alignment.Center)
         )
 
-        // Favorite HUD (heart button)
+        // Favorite HUD (on center Long Press or heart button)
         FavoriteHeartHud(
             visible = showFavoriteHud && !isInPipMode,
             isFavorite = lastFavoriteStatus,
