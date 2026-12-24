@@ -24,6 +24,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pixelflow.player.ui.theme.PixelAccentBlue
+import java.util.Locale
+import kotlin.math.round
+
+internal fun formatSpeed(speed: Float): String {
+    val rounded = round(speed * 100f) / 100f
+    return if (rounded % 1f == 0f) {
+        String.format(Locale.US, "%.1f", rounded)
+    } else {
+        val str = String.format(Locale.US, "%.2f", rounded)
+        if (str.endsWith('0')) str.dropLast(1) else str
+    }
+}
 
 @Composable
 fun SpeedBoostHud(
@@ -51,7 +63,7 @@ fun SpeedBoostHud(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "${speedMultiplier}x Speed",
+                text = "${formatSpeed(speedMultiplier)}x Speed",
                 color = Color.White,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold

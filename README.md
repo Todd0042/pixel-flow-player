@@ -71,7 +71,7 @@ Whether you are binge-watching camera roll reels, reviewing slow-motion footage 
   * **Paused Jog-Shuttle** when dragging horizontally while paused, stepping frame by frame with exact seeking.
   * **Overlay `-1 FR` / `+1 FR` buttons** and a dedicated **`1 FPS` mode** that mutes audio and slows playback to `1 / fps` for clean visual inspection.
   * **Timeline Thumbnail Preview**: Hovering frame preview bubble above the scrubber thumb with timestamp badge.
-* **⚡ Variable Speed (`0.1x–10.0x`) & 2.0x Hold Boost**: Press and hold either side of the screen for temporary `2.0x` playback, or open the Speed menu for `-50%` / `+25%` steppers and direct decimal input.
+* **⚡ Variable Speed (`0.1x–10.0x`) & 2x Hold Boost**: Press and hold either side of the screen to temporarily double your current playback speed (up to `7.5x`), or open the Speed menu for `-50%` / `+25%` steppers and direct decimal input.
 * **⭐ Best List**: Pixel Flow's own picks, separate from Photos favorites. Press **Volume Up** (or tap the star icon) to add or remove a clip; the **Best** album collects them from every folder. Stored only in the local `best_videos` table.
 * **🔘 Volume Button Actions**: While the player is on screen, **volume up** toggles Best and **volume down** saves the exact current frame as a full-resolution JPEG in `Pictures/Pixel Flow` (decoded from the file, so no controls or HUDs). Volume buttons work normally in PiP and the background; turn the actions off in the album screen's ⚙️ menu.
 * **❤️ Google Photos Favorites Sync**: Long-press the center of the screen (or tap the heart icon) to toggle favorites—persisted locally in SQLite and synced via `MediaStore.createFavoriteRequest` on Android 11+.
@@ -91,7 +91,7 @@ Whether you are binge-watching camera roll reels, reviewing slow-motion footage 
 | **Horizontal Drag (Paused)** | Anywhere (`14px` per frame) | Precision frame-by-frame Jog-Shuttle (`±N Frames`) |
 | **Vertical Drag (Left Edge)** | Left `15%` of screen | Adjusts window screen brightness (`1%–100%`) |
 | **Vertical Drag (Right Edge)** | Right `15%` of screen | Adjusts media stream volume (`0%–100%`) |
-| **Press & Hold (`380ms`)** | Left `< 35%` or Right `> 65%` while playing | Temporary `2.0x` speed boost until release |
+| **Press & Hold (`380ms`)** | Left `< 35%` or Right `> 65%` while playing | Temporary `2x` current speed boost (up to `7.5x`) until release |
 | **Long-Press** | Center `35%–65%` width (idle, unzoomed) | Toggle favorite in Google Photos |
 | **Single-Tap** | Anywhere (`320ms` disambiguation) | Show / hide playback overlay controls |
 | **Double-Tap Middle** | Middle `1/3` width | Cycle aspect mode (`Fit to Screen` → `Crop to Fill` → `Stretch to Fill`) |
@@ -217,7 +217,7 @@ All media scanning and filtering live in [`VideoRepository`](app/src/main/java/c
 ```text
 IDLE ──┬──► BRIGHTNESS_SLIDER  (touchDownX < 15% width, |dy| > 25px, |dy| > 1.5*|dx|)
        ├──► VOLUME_SLIDER      (touchDownX > 85% width, |dy| > 25px, |dy| > 1.5*|dx|)
-       ├──► SPEED_BOOST        (hold 380ms on < 35% or > 65% width while playing -> 2.0x)
+       ├──► SPEED_BOOST        (hold 380ms on < 35% or > 65% width while playing -> 2x speed, max 7.5x)
        ├──► JOG_SHUTTLE        (paused + |dx| > 30px, |dx| > 1.2*|dy|)
        ├──► SCRUBBING          (playing + |dx| > 30px, |dx| > 1.2*|dy|)
        ├──► VERTICAL_SWIPE     (15%–85% width, |dy| > 20px, |dy| > 1.1*|dx|)
@@ -347,7 +347,7 @@ pixel-flow-player/
         │       │   ├── TimelineThumbnailPreview.kt          # Debounced floating video frame preview over scrubber
         │       │   ├── ScrubbingHud.kt                      # Velocity scrubbing HUD with deflection gauge
         │       │   ├── JogFrameHud.kt                       # Paused frame-delta HUD
-        │       │   ├── SpeedBoostHud.kt                     # 2.0x hold-to-boost pill
+        │       │   ├── SpeedBoostHud.kt                     # 2x hold-to-boost pill (up to 7.5x)
         │       │   ├── BrightnessVolumeHud.kt               # Edge brightness & volume slider HUDs
         │       │   ├── DoubleTapSeekHud.kt                  # ±5s multi-tap jump HUD
         │       │   ├── FavoriteHeartHud.kt                  # Animated heart status HUD

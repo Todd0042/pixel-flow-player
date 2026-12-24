@@ -147,6 +147,7 @@ import com.pixelflow.player.ui.components.JogFrameHud
 import com.pixelflow.player.ui.components.ScalingHud
 import com.pixelflow.player.ui.components.ScrubbingHud
 import com.pixelflow.player.ui.components.SpeedBoostHud
+import com.pixelflow.player.ui.components.formatSpeed
 import com.pixelflow.player.ui.components.SwipeDirection
 import com.pixelflow.player.ui.components.SwipeIndicatorHud
 import com.pixelflow.player.ui.components.TimelineThumbnailPreview
@@ -396,8 +397,9 @@ fun PlayerScreen(
     var volumeProgress by remember { mutableFloatStateOf(0.5f) }
     var hideEdgeSliderJob by remember { mutableStateOf<Job?>(null) }
 
-    // Press & Hold 2.0x Quick Speed Boost State
+    // Press & Hold Quick Speed Boost State (2x current speed, capped at 7.5x)
     var isSpeedBoosting by remember { mutableStateOf(false) }
+    var speedBoostTargetSpeed by remember { mutableFloatStateOf(2.0f) }
     var speedBoostJob by remember { mutableStateOf<Job?>(null) }
 
     // Paused Precision Jog-Shuttle State
@@ -435,6 +437,24 @@ fun PlayerScreen(
             }
         } catch (e: Exception) {
             e.printStackTrace()
+        }
+    }
+
+    fun currentBaseSpeed(): Float {
+        return if (isOneFpsMode) {
+            val fps = exoPlayer.videoFormat?.frameRate?.takeIf { it > 0f } ?: 30f
+            (1f / fps).coerceIn(0.005f, 0.1f)
+        } else {
+            customPlaybackSpeed
+        }
+    }
+
+    fun stopSpeedBoost(withHaptic: Boolean = false) {
+        speedBoostJob?.cancel()
+        if (isSpeedBoosting) {
+            isSpeedBoosting = false
+            exoPlayer.setPlaybackSpeed(currentBaseSpeed())
+            if (withHaptic) vibrate(15L)
         }
     }
 
@@ -1316,11 +1336,14 @@ fun PlayerScreen(
                                         delay(380)
                                         if (touchState == TouchGestureState.IDLE && !isLiveScrubbing && !isPinching) {
                                             val viewW = if (width > 0) width.toFloat() else resources.displayMetrics.widthPixels.toFloat()
-                                            // Press & Hold on left or right 35% gives 2.0x quick speed boost (YouTube style)
+                                            // Press & Hold on left or right 35% doubles current playback speed (up to 7.5x)
                                             if (touchDownX < viewW * 0.35f || touchDownX > viewW * 0.65f) {
+                                                val currentSpeed = exoPlayer.playbackParameters.speed.takeIf { it > 0f } ?: currentBaseSpeed()
+                                                val boostedSpeed = (currentSpeed * 2f).coerceAtMost(7.5f)
                                                 touchState = TouchGestureState.SPEED_BOOST
+                                                speedBoostTargetSpeed = boostedSpeed
                                                 isSpeedBoosting = true
-                                                exoPlayer.setPlaybackSpeed(2.0f)
+                                                exoPlayer.setPlaybackSpeed(boostedSpeed)
                                                 vibrate(25L)
                                             }
                                         }
@@ -1329,7 +1352,7 @@ fun PlayerScreen(
                             }
 
                             MotionEvent.ACTION_POINTER_DOWN -> {
-                                speedBoostJob?.cancel()
+                                stopSpeedBoost()
                                 isPinching = true
                                 isTwoFingerPanning = true
                                 twoFingerDownTime = System.currentTimeMillis()
@@ -1609,12 +1632,7 @@ fun PlayerScreen(
                             }
 
                             MotionEvent.ACTION_UP -> {
-                                speedBoostJob?.cancel()
-                                if (isSpeedBoosting) {
-                                    isSpeedBoosting = false
-                                    exoPlayer.setPlaybackSpeed(customPlaybackSpeed)
-                                    vibrate(15L)
-                                }
+                                stopSpeedBoost(withHaptic = true)
                                 if (touchState == TouchGestureState.BRIGHTNESS_SLIDER || touchState == TouchGestureState.VOLUME_SLIDER) {
                                     hideEdgeSliderJob?.cancel()
                                     hideEdgeSliderJob = scope.launch {
@@ -1842,11 +1860,7 @@ fun PlayerScreen(
                             }
 
                             MotionEvent.ACTION_CANCEL -> {
-                                speedBoostJob?.cancel()
-                                if (isSpeedBoosting) {
-                                    isSpeedBoosting = false
-                                    exoPlayer.setPlaybackSpeed(customPlaybackSpeed)
-                                }
+                                stopSpeedBoost()
                                 showBrightnessHud = false
                                 showVolumeHud = false
                                 showJogHud = false
@@ -1922,10 +1936,10 @@ fun PlayerScreen(
                 .padding(top = 48.dp)
         )
 
-        // 2.0x Quick Speed Boost HUD (Press & Hold on sides)
+        // Quick Speed Boost HUD (Press & Hold on sides: 2x current speed, max 7.5x)
         SpeedBoostHud(
             visible = isSpeedBoosting && !isInPipMode,
-            speedMultiplier = 2.0f,
+            speedMultiplier = speedBoostTargetSpeed,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = 54.dp)
@@ -2668,15 +2682,5 @@ private fun formatTime(millis: Long): String {
         String.format(java.util.Locale.US, "%d:%02d:%02d", hours, minutes, seconds)
     } else {
         String.format(java.util.Locale.US, "%d:%02d", minutes, seconds)
-    }
-}
-
-private fun formatSpeed(speed: Float): String {
-    val rounded = round(speed * 100f) / 100f
-    return if (rounded % 1f == 0f) {
-        String.format(java.util.Locale.US, "%.1f", rounded)
-    } else {
-        val str = String.format(java.util.Locale.US, "%.2f", rounded)
-        if (str.endsWith('0')) str.dropLast(1) else str
     }
 }
